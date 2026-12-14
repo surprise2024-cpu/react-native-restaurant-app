@@ -9,9 +9,12 @@ if (!supabaseUrl || !supabasePublishableKey) {
   throw new Error("Supabase environment variables are missing.");
 }
 
+// Configure AsyncStorage only on mobile. Web uses Supabase's default storage.
+const isMobile = Platform.OS === "android" || Platform.OS === "ios";
+
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   auth: {
-    storage: AsyncStorage,
+    ...(isMobile ? { storage: AsyncStorage } : {}),
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
