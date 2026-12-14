@@ -1,13 +1,15 @@
 import { useState } from "react";
 import {
-    Pressable,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
-    useColorScheme,
-    type KeyboardTypeOptions,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type KeyboardTypeOptions,
 } from "react-native";
+
+import { Radius, Spacing, Typography } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 
 type AppTextInputProps = {
   label: string;
@@ -32,13 +34,12 @@ export function AppTextInput({
   autoCapitalize = "sentences",
   editable = true,
 }: AppTextInputProps) {
-  const colorScheme = useColorScheme();
+  const theme = useTheme();
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const isDark = colorScheme === "dark";
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.label, { color: isDark ? "#FFFFFF" : "#171717" }]}>
+      <Text style={[Typography.small, { color: theme.text }]}>
         {label}
       </Text>
 
@@ -46,8 +47,8 @@ export function AppTextInput({
         style={[
           styles.inputContainer,
           {
-            backgroundColor: isDark ? "#222222" : "#FFFFFF",
-            borderColor: error ? "#DC2626" : isDark ? "#555555" : "#D4D4D4",
+            backgroundColor: theme.surface,
+            borderColor: error ? theme.error : theme.textSecondary,
           },
         ]}
       >
@@ -56,12 +57,12 @@ export function AppTextInput({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={isDark ? "#999999" : "#777777"}
+          placeholderTextColor={theme.textSecondary}
           secureTextEntry={secureTextEntry && !passwordVisible}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
           editable={editable}
-          style={[styles.input, { color: isDark ? "#FFFFFF" : "#171717" }]}
+          style={[styles.input, { color: theme.text }]}
         />
 
         {secureTextEntry ? (
@@ -73,19 +74,16 @@ export function AppTextInput({
             onPress={() => setPasswordVisible((visible) => !visible)}
             style={styles.visibilityButton}
           >
-            <Text
-              style={[
-                styles.visibilityText,
-                { color: isDark ? "#FFFFFF" : "#171717" },
-              ]}
-            >
+            <Text style={[Typography.small, { color: theme.text }]}>
               {passwordVisible ? "Hide" : "Show"}
             </Text>
           </Pressable>
         ) : null}
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text style={[Typography.caption, { color: theme.error }]}>{error}</Text>
+      ) : null}
     </View>
   );
 }
@@ -93,37 +91,25 @@ export function AppTextInput({
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    gap: 8,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: "600",
+    gap: Spacing.two,
   },
   inputContainer: {
     minHeight: 52,
     borderWidth: 1,
-    borderRadius: 14,
-    paddingLeft: 16,
-    paddingRight: 12,
+    borderRadius: Radius.medium,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.compact,
     flexDirection: "row",
     alignItems: "center",
   },
   input: {
+    ...Typography.body,
     flex: 1,
     minHeight: 50,
-    paddingVertical: 10,
-    fontSize: 16,
+    paddingVertical: Spacing.two,
   },
   visibilityButton: {
-    paddingVertical: 10,
-    paddingLeft: 12,
-  },
-  visibilityText: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  error: {
-    color: "#DC2626",
-    fontSize: 12,
+    paddingVertical: Spacing.compact,
+    paddingLeft: Spacing.compact,
   },
 });
