@@ -1,11 +1,14 @@
 import {
-    ActivityIndicator,
-    Pressable,
-    StyleSheet,
-    Text,
-    type StyleProp,
-    type ViewStyle,
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
+
+import { Radius, Spacing, Typography } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 
 type AppButtonProps = {
   title: string;
@@ -24,32 +27,32 @@ export function AppButton({
   loading = false,
   style,
 }: AppButtonProps) {
+  const theme = useTheme();
   const isDisabled = disabled || loading;
   const isPrimary = variant === "primary";
+  const labelColor = isPrimary ? theme.onPrimary : theme.text;
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        isPrimary ? styles.primary : styles.secondary,
+        isPrimary
+          ? { backgroundColor: theme.primary }
+          : { borderWidth: 1, borderColor: theme.text },
         pressed && !isDisabled && styles.pressed,
-        isDisabled && styles.disabled,
+        disabled && !loading && styles.disabled,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={isPrimary ? "#FFFFFF" : "#171717"} />
+        <ActivityIndicator color={labelColor} />
       ) : (
-        <Text
-          style={[
-            styles.label,
-            isPrimary ? styles.primaryLabel : styles.secondaryLabel,
-          ]}
-        >
+        <Text style={[Typography.label, { color: labelColor }]}>
           {title}
         </Text>
       )}
@@ -60,28 +63,10 @@ export function AppButton({
 const styles = StyleSheet.create({
   button: {
     minHeight: 52,
-    paddingHorizontal: 24,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.four,
+    borderRadius: Radius.pill,
     alignItems: "center",
     justifyContent: "center",
-  },
-  primary: {
-    backgroundColor: "#171717",
-  },
-  secondary: {
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: "#171717",
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  primaryLabel: {
-    color: "#FFFFFF",
-  },
-  secondaryLabel: {
-    color: "#171717",
   },
   pressed: {
     opacity: 0.75,
