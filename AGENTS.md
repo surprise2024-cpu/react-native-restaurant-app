@@ -1,41 +1,251 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# Restaurant App — Project Instructions
 
-## Expo has changed — do not trust your training data
+## 1. Project objective
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+Build a complete, functional Restaurant App for the React Native Task 5 assignment.
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+The application must support customers and administrators.
 
-## Commands
+The final restaurant brand name has not been selected. Always refer to it as "Restaurant App". Never invent or introduce a restaurant brand name without approval.
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+Functionality comes before decorative styling.
 
-```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
-```
+## 2. Technology stack — strict requirements
 
-Run lint and typecheck before declaring any task done.
+Use only the following application technologies:
 
-## Navigation & Routing
+- React Native
+- Expo SDK 58
+- TypeScript and TSX
+- Expo Router
+- Supabase (authentication, PostgreSQL database and storage)
+- Redux Toolkit and React Redux
+- Zod
+- React Hook Form
+- Lucide React Native
+- AsyncStorage and Expo SecureStore where appropriate
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+Do not introduce Python, Flask, Django, Java, Kotlin, or unrelated programming languages or frameworks into this project.
 
-## Building with EAS
+Do not introduce complicated technologies, libraries, architecture or dependencies without first explaining why they are necessary and receiving approval.
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+Use `npx expo install` for Expo-compatible native dependencies.
 
-## Rules
+## 3. Code simplicity and readability
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+- Write straightforward, beginner-friendly code.
+- Prefer simple solutions over clever or unnecessarily sophisticated implementations.
+- Avoid overengineering, unnecessary abstractions and excessive design patterns.
+- Use meaningful names for variables, functions, components and files.
+- Add helpful comments where they improve understanding.
+- Keep components focused and reusable.
+- Do not duplicate code unnecessarily.
+- Every source file must contain no more than 300 lines.
+- If a file approaches 300 lines, split it into sensible components or modules.
+- Never sacrifice readability merely to reduce line count.
+
+## 4. Project architecture
+
+Follow the existing project structure.
+
+Use these responsibilities:
+
+- `src/app/`: Expo Router screens and layouts.
+- `src/components/`: reusable app-specific UI components.
+- `src/features/`: feature-specific functionality and logic.
+- `src/services/`: Supabase and other service integrations.
+- `src/store/`: Redux store and slices.
+- `src/schemas/`: Zod validation schemas.
+- `src/hooks/`: reusable React hooks.
+- `src/constants/`: theme and application constants.
+- `src/types/`: shared TypeScript types.
+
+Do not recreate the project or replace its existing configuration unnecessarily.
+
+Inspect existing files before editing them. Preserve working functionality.
+
+## 5. Design requirements
+
+The design must be warm, modern and food-inspired.
+
+Use a consistent palette based on:
+
+- Cream
+- Warm beige
+- Terracotta
+- Dark brown
+- Complementary neutral colours
+
+Requirements:
+
+- Support light and dark modes.
+- Use pill-shaped buttons throughout the application.
+- Use consistent typography, spacing and rounded corners.
+- Use Lucide React Native for icons.
+- Build original, reusable components for this application.
+- Do not use Expo starter/demo screens as the final application UI.
+- Do not use green as a default brand accent.
+- Do not choose a final restaurant name without approval.
+
+## 6. Customer functionality
+
+Implement:
+
+### Authentication and profile
+
+- Register.
+- Log in.
+- Log out.
+- Persist authenticated sessions.
+- Manage customer profiles.
+- Store name, surname, email, contact number and delivery address.
+- Handle password recovery.
+
+### Restaurant menu
+
+- Browse food categories.
+- Browse food items.
+- Search and filter menu items.
+- View item details.
+
+### Meal customisation
+
+- Select available sides.
+- Select drinks.
+- Add extras.
+- Remove supported ingredients.
+- Select quantities.
+- Display the correct customised price.
+
+### Shopping cart
+
+- Add items.
+- Edit quantities.
+- Edit customisations.
+- Remove items.
+- Clear the cart.
+- Calculate subtotals and totals accurately.
+
+### Checkout and payments
+
+- Select or enter a delivery address.
+- Select a payment method.
+- Display an order summary.
+- Calculate totals.
+- Support simulated/test payments only.
+
+### Orders
+
+- Place orders.
+- Persist orders in Supabase.
+- Associate orders with the authenticated customer's user ID.
+- Display order history and order status.
+
+## 7. Administrator functionality
+
+Implement a protected administrator dashboard.
+
+Administrators must be able to:
+
+- Manage restaurant information.
+- Create, edit and delete food categories.
+- Create, edit and delete menu items.
+- View and manage orders.
+- View relevant sales and order analytics.
+
+Protect administrative access using appropriate authentication, database permissions and role checks. Never rely only on hiding admin screens in the UI.
+
+## 8. Database and security
+
+- Use Supabase PostgreSQL.
+- Use Supabase Auth for authentication.
+- Apply Row Level Security policies to relevant tables.
+- Customers must only access their permitted records.
+- Protect administrator operations.
+- Never expose a Supabase service-role key in client-side code.
+- Keep configuration in environment variables.
+- Never commit `.env` files.
+- Never store real payment card numbers or CVVs.
+- Use simulated/test payments only.
+- Never claim a payment is real or successful unless the test flow confirms it.
+
+## 9. Development roadmap
+
+Follow these ten phases in order:
+
+1. Foundation: project structure, navigation, theme, reusable components and Supabase configuration.
+2. Authentication and customer profiles.
+3. Restaurant menu and categories.
+4. Meal customisation.
+5. Shopping cart.
+6. Checkout and simulated payments.
+7. Order management and persistence.
+8. Administrator dashboard and management.
+9. Analytics and reporting.
+10. Testing, security checks, documentation and final delivery.
+
+Do not silently remove assignment requirements or skip phases.
+
+Keep a clear record of completed, incomplete and blocked work.
+
+Only mark a phase complete when all its requirements have been implemented and verified.
+
+## 10. Development workflow
+
+Before making changes:
+
+1. Inspect the existing project.
+2. Read the relevant files.
+3. Explain the proposed changes.
+4. Identify which files will be created or modified.
+5. Work incrementally.
+
+After making changes:
+
+1. Summarise what changed.
+2. List all created and modified files.
+3. Report the exact line count of every edited source file.
+4. Confirm every source file is at or below 300 lines.
+5. Run the relevant checks.
+6. Explain any errors honestly.
+
+Do not rewrite working code without a clear reason.
+
+Do not replace project configuration or upgrade Expo SDK without approval.
+
+Do not install dependencies without explaining the need and obtaining approval.
+
+Do not run Git commits, pushes, resets, rebases, branch deletions or other Git mutations without explicit permission.
+
+## 11. Required quality checks
+
+Run these commands after relevant implementation work:
+
+`npx expo lint`
+
+`npx tsc --noEmit`
+
+Before final delivery, also run:
+
+`npx expo-doctor`
+
+Fix errors introduced by your changes.
+
+Do not claim tests or checks passed unless you have actually run them and inspected the output.
+
+## 12. Communication rules
+
+- Explain technical decisions in simple language.
+- Avoid unnecessary jargon.
+- Do not overwhelm the user with large amounts of code or unrelated information.
+- Do not introduce unnecessary technologies.
+- Ask before making major architectural decisions.
+- Ask before destructive changes.
+- Report blockers instead of silently working around them.
+- Do not claim functionality is complete until it has been tested.
+
+The user is learning React Native and TypeScript. Keep the implementation understandable and maintainable.
+
+## 13. Definition of done
+
+The project is complete only when the required customer and administrator functionality works, data is persisted securely, the application has been tested, all source files respect the 300-line limit, and the assignment documentation and design reference are ready.
