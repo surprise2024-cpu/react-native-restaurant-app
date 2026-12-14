@@ -1,27 +1,35 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
+const light = {
+  background: '#FFF8F0',
+  surface: '#FFFFFF',
+  beige: '#F3E4D4',
+  primary: '#B8492D',
+  onPrimary: '#FFFFFF',
+  text: '#352219',
+  textSecondary: '#765F52',
+  border: '#E8D6C5',
+  error: '#B42318',
+} as const;
+
+const dark = {
+  background: '#1C1410',
+  surface: '#2A1E18',
+  beige: '#3D2D24',
+  primary: '#F28B68',
+  onPrimary: '#1C1410',
+  text: '#FFF3E8',
+  textSecondary: '#CBB5A5',
+  border: '#503A2E',
+  error: '#FF8A80',
+} as const;
+
+// Keep the existing background names available to Expo screens and tabs.
 export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
+  light: { ...light, backgroundElement: light.surface, backgroundSelected: light.beige },
+  dark: { ...dark, backgroundElement: dark.surface, backgroundSelected: dark.beige },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
@@ -51,10 +59,27 @@ export const Fonts = Platform.select({
   },
 });
 
+export const Typography = {
+  title: { fontSize: 32, lineHeight: 40, fontWeight: '700' },
+  subtitle: { fontSize: 24, lineHeight: 32, fontWeight: '600' },
+  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
+  label: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  small: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
+  caption: { fontSize: 12, lineHeight: 18, fontWeight: '400' },
+} as const;
+
+export const Radius = {
+  small: 8,
+  medium: 14,
+  large: 24,
+  pill: 999,
+} as const;
+
 export const Spacing = {
   half: 2,
   one: 4,
   two: 8,
+  compact: 12,
   three: 16,
   four: 24,
   five: 32,
