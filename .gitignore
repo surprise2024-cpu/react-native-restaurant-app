@@ -44,3 +44,12 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Local server diagnostics, setup helper, and script backups
+/server/.authenticated-runtime-regression.mjs
+/server/.authenticated-runtime-regression.ps1
+/server/.regression-connection-diagnostics.mjs
+/server/.runtime-authentication-diagnostic.mjs
+/server/.runtime-integration-verification.mjs
+/server/scripts/first-admin-setup.ps1
+/server/scripts/*.bak
