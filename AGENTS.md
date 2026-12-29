@@ -18,7 +18,7 @@ Use only the following application technologies:
 - Expo SDK 58
 - TypeScript and TSX
 - Expo Router
-- Supabase (authentication, PostgreSQL database and storage)
+- Better Auth (authentication), Fastify (backend API), and Neon PostgreSQL (database)
 - Redux Toolkit and React Redux
 - Zod
 - React Hook Form
@@ -53,7 +53,7 @@ Use these responsibilities:
 - `src/app/`: Expo Router screens and layouts.
 - `src/components/`: reusable app-specific UI components.
 - `src/features/`: feature-specific functionality and logic.
-- `src/services/`: Supabase and other service integrations.
+- `src/services/`: Better Auth client and other API integrations.
 - `src/store/`: Redux store and slices.
 - `src/schemas/`: Zod validation schemas.
 - `src/hooks/`: reusable React hooks.
@@ -137,7 +137,7 @@ Implement:
 ### Orders
 
 - Place orders.
-- Persist orders in Supabase.
+- Persist orders in Neon PostgreSQL through the Fastify API.
 - Associate orders with the authenticated customer's user ID.
 - Display order history and order status.
 
@@ -157,12 +157,12 @@ Protect administrative access using appropriate authentication, database permiss
 
 ## 8. Database and security
 
-- Use Supabase PostgreSQL.
-- Use Supabase Auth for authentication.
+- Use Neon PostgreSQL through the Fastify API.
+- Use Better Auth for authentication.
 - Apply Row Level Security policies to relevant tables.
 - Customers must only access their permitted records.
 - Protect administrator operations.
-- Never expose a Supabase service-role key in client-side code.
+- Never expose database connection strings, authentication secrets, or privileged credentials in client-side code.
 - Keep configuration in environment variables.
 - Never commit `.env` files.
 - Never store real payment card numbers or CVVs.
@@ -173,7 +173,7 @@ Protect administrative access using appropriate authentication, database permiss
 
 Follow these ten phases in order:
 
-1. Foundation: project structure, navigation, theme, reusable components and Supabase configuration.
+1. Foundation: project structure, navigation, theme, reusable components and backend configuration.
 2. Authentication and customer profiles.
 3. Restaurant menu and categories.
 4. Meal customisation.
