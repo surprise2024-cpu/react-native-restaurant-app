@@ -15,7 +15,7 @@ registerHooks({
     return nextResolve(specifier, context);
   },
 });
-const { createOrderRecovery, DefinitiveOrderFailure, prefillDelivery, prepareOrderRequest } =
+const { createOrderRecovery, DefinitiveOrderFailure, prefillDelivery, prepareOrderRequest, unreadableCheckout } =
   await import("../src/features/orders/checkout-model.ts");
 const { addMealToCart, cartReducer, clearConfirmedCart, invalidateCartCallbacks,
   setCartOwner, setCartQuantity, selectCartLines } =
@@ -139,6 +139,42 @@ test("a rejected recovery lookup preserves the original request for a later chec
     return "RA-test";
   }), { result: "RA-test", input });
   assert.equal(await recovery.load("user"), null);
+});
+
+test("unreadable checkout records are preserved until an explicit account-scoped reset", async () => {
+  const aliceKey = "pending-order:test-server:alice";
+  const bobKey = "pending-order:test-server:bob";
+  const records = new Map([[aliceKey, "{broken"], [bobKey, "{}"]]);
+  let readFails = false;
+  const recovery = createOrderRecovery({
+    getItem: async (key) => {
+      if (readFails) throw new Error("Storage unavailable");
+      return records.get(key) ?? null;
+    },
+    setItem: async (key, value) => { records.set(key, value); },
+    removeItem: async (key) => { records.delete(key); },
+  }, "test-server");
+  const unreadable = (error: unknown) => error === unreadableCheckout;
+  await assert.rejects(recovery.load("alice"), unreadable);
+  await assert.rejects(recovery.check("alice", async () => assert.fail("unexpected lookup")), unreadable);
+  await assert.rejects(recovery.submit("alice", null, async () => assert.fail("unexpected submission")), unreadable);
+  assert.equal(records.get(aliceKey), "{broken");
+  readFails = true;
+  await assert.rejects(recovery.resetUnreadable("alice"), /Storage unavailable/);
+  assert.equal(records.get(aliceKey), "{broken");
+  readFails = false;
+  await recovery.resetUnreadable("alice");
+  assert.equal(await recovery.load("alice"), null);
+  assert.equal(records.get(bobKey), "{}");
+  await assert.rejects(recovery.load("bob"), unreadable);
+});
+
+test("reset refuses a valid pending order and keeps its original request", async () => {
+  const recovery = recoverySetup()();
+  const input = prepareOrderRequest("user", delivery, cart);
+  await assert.rejects(recovery.submit("user", input, async () => { throw new Error("Offline"); }), /Offline/);
+  await assert.rejects(recovery.resetUnreadable("user"), /Only unreadable/);
+  assert.deepEqual(await recovery.load("user"), input);
 });
 
 test("failed storage cleanup after commit preserves recovery without sending a second order", async () => {
