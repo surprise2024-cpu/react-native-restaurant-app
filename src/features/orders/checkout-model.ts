@@ -28,6 +28,7 @@ export function prepareOrderRequest(customerId: string, delivery: DeliveryDetail
 
 export class CheckoutError extends Error {}
 export class DefinitiveOrderFailure extends CheckoutError {}
+export const unreadableCheckout = new CheckoutError("The saved checkout could not be read.");
 
 export type PaymentVerification = { status: string; paymentStatus: string };
 export type PaymentOutcome = "paid" | "failed" | "cancelled" | "pending" | "unknown";
@@ -72,9 +73,13 @@ export function createOrderRecovery(storage: Storage, namespace: string) {
   async function load(account: string) {
     const raw = await storage.getItem(keyFor(account));
     if (raw === null) return null;
-    const input = orderInputSchema.parse(JSON.parse(raw));
-    if (input.expectedCustomerId !== account) throw new CheckoutError("Pending order belongs to another account.");
-    return input;
+    try {
+      const input = orderInputSchema.parse(JSON.parse(raw));
+      if (input.expectedCustomerId === account) return input;
+    } catch {
+      throw unreadableCheckout;
+    }
+    throw unreadableCheckout;
   }
 
   async function run<T>(account: string, work: () => Promise<T>) {
@@ -85,6 +90,18 @@ export function createOrderRecovery(storage: Storage, namespace: string) {
 
   return {
     load,
+    resetUnreadable(account: string) {
+      return run(account, async () => {
+        try {
+          await load(account);
+        } catch (error) {
+          if (error !== unreadableCheckout) throw error;
+          await storage.removeItem(keyFor(account));
+          return;
+        }
+        throw new CheckoutError("Only unreadable saved checkouts can be reset.");
+      });
+    },
     submit<T>(account: string, candidate: OrderInput | null, send: (input: OrderInput) => Promise<T>) {
       return run(account, async () => {
         const saved = await load(account);
