@@ -150,17 +150,40 @@ test("concurrent initialization reserves one reference and does not repeat the p
 });
 
 test("concurrent verification records one successful payment", async (t) => {
-  let resume!: () => void; const waiting = new Promise<void>(resolve => { resume = resolve; });
-  let ready!: () => void; const entered = new Promise<void>(resolve => { ready = resolve; });
-  let count = 0;
-  const f = setup({ verify: async (reference) => { if (++count === 2) ready(); await waiting; return paymentResult(reference); } });
+  let resume!: () => void, signalEntered!: () => void;
+  const pause = new Promise<void>((resolve) => { resume = resolve; });
+  const entered = new Promise<void>((resolve) => { signalEntered = resolve; });
+  const f = setup({
+    verify: async (reference) => {
+      signalEntered();
+      await pause;
+      return paymentResult(reference);
+    },
+  });
   t.after(() => f.app.close());
   await f.post("initialize");
-  const first = f.post("verify"), second = f.post("verify");
-  await entered; resume();
-  const results = await Promise.all([first, second]);
+  const first = f.post("verify");
+  let second: typeof first | undefined;
+  const deadline = Date.now() + 5_000;
+  try {
+    await Promise.race([entered, new Promise<never>((_, reject) => {
+      AbortSignal.timeout(5_000).addEventListener("abort", () => reject(new Error("First provider verification did not start")));
+    })]);
+    const callOffset = f.calls.length;
+    second = f.post("verify");
+    while (!f.calls.slice(callOffset).some(({ sql }) => sql.includes("pg_advisory_xact_lock"))) {
+      assert.equal(f.verifyCalls.length, 1, "Second request called Paystack before reaching the advisory lock");
+      assert.ok(Date.now() < deadline, "Second request did not reach the advisory lock");
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+  } finally {
+    resume();
+    await Promise.allSettled(second ? [first, second] : [first]);
+  }
+  const results = await Promise.all([first, second!]);
   assert.deepEqual(results.map(r => r.statusCode), [200, 200]);
   assert.deepEqual(results[0].json(), results[1].json());
+  assert.equal(f.verifyCalls.length, 1);
   assert.equal(f.calls.filter(c => c.sql.includes("UPDATE public.orders SET payment_status")).length, 1);
 });
 
