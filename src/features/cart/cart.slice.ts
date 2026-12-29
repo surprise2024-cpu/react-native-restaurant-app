@@ -21,6 +21,10 @@ const initialState: { lines: CartLine[]; owner: string | null; generation: numbe
 const validQuantity = (quantity: number) =>
   Number.isInteger(quantity) && quantity >= 1 && quantity <= maxQuantity;
 
+function cartLineId(itemId: number, optionIds: readonly number[]) {
+  return `${itemId}:${[...optionIds].sort((a, b) => a - b).join(",")}`;
+}
+
 const slice = createSlice({
   name: "cart",
   initialState,
@@ -31,9 +35,14 @@ const slice = createSlice({
       if (!existing) state.lines.push(payload);
       else if (validQuantity(existing.quantity + payload.quantity)) existing.quantity += payload.quantity;
     },
-    updateLine(state, { payload }: PayloadAction<CartLine>) {
-      const index = state.lines.findIndex((line) => line.id === payload.id);
-      if (index >= 0 && validQuantity(payload.quantity)) state.lines[index] = payload;
+    updateLine(state, { payload }: PayloadAction<{ previousId: string; line: CartLine }>) {
+      const { previousId, line } = payload;
+      const index = state.lines.findIndex((entry) => entry.id === previousId);
+      const match = state.lines.findIndex((entry) => entry.id === line.id && entry.id !== previousId);
+      const quantity = line.quantity + (state.lines[match]?.quantity ?? 0);
+      if (index < 0 || !validQuantity(quantity)) return;
+      state.lines[index] = { ...line, quantity };
+      if (match >= 0) state.lines.splice(match, 1);
     },
     setCartQuantity(state, { payload }: PayloadAction<{ id: string; quantity: number }>) {
       const line = state.lines.find((item) => item.id === payload.id);
@@ -61,15 +70,13 @@ export function addMealToCart(item: MenuDetail, choices: Choices, quantity: numb
   return (dispatch: AppDispatch, getState: () => RootState) => {
     const selection = buildMealSelection(item, choices, quantity);
     if (!selection) return false;
-    const optionIds = [...selection.optionIds].sort((a, b) => a - b);
-    const id = `${item.id}:${optionIds.join(",")}`;
-    const existing = getState().cart.lines.find((line) => line.itemId === item.id &&
-      line.options.map((option) => option.id).sort((a, b) => a - b).join(",") === optionIds.join(","));
+    const id = cartLineId(item.id, selection.optionIds);
+    const existing = getState().cart.lines.find((line) => line.id === id);
     if (!validQuantity((existing?.quantity ?? 0) + quantity)) return false;
 
     const options = selectedCartOptions(item, choices);
     dispatch(slice.actions.addLine({
-      id: existing?.id ?? id, itemId: item.id, name: item.name, imageUrl: item.imageUrl,
+      id, itemId: item.id, name: item.name, imageUrl: item.imageUrl,
       basePriceCents: item.priceCents, unitPriceCents: mealSummary(item, choices, quantity).unitCents,
       options, quantity,
     }));
@@ -82,11 +89,14 @@ export function updateMealInCart(id: string, item: MenuDetail, choices: Choices,
     const current = getState().cart.lines.find((line) => line.id === id);
     const selection = buildMealSelection(item, choices, quantity);
     if (!current || current.itemId !== item.id || !selection) return false;
-    dispatch(slice.actions.updateLine({
-      id: current.id, itemId: item.id, name: item.name, imageUrl: item.imageUrl,
+    const nextId = cartLineId(item.id, selection.optionIds);
+    const matching = getState().cart.lines.find((line) => line.id === nextId && line.id !== id);
+    if (!validQuantity(quantity + (matching?.quantity ?? 0))) return false;
+    dispatch(slice.actions.updateLine({ previousId: id, line: {
+      id: nextId, itemId: item.id, name: item.name, imageUrl: item.imageUrl,
       basePriceCents: item.priceCents, unitPriceCents: mealSummary(item, choices, quantity).unitCents,
       options: selectedCartOptions(item, choices), quantity,
-    }));
+    } }));
     return true;
   };
 }
