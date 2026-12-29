@@ -15,6 +15,7 @@ type AppButtonProps = {
   onPress: () => void;
   variant?: "primary" | "secondary";
   disabled?: boolean;
+  selected?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
 };
@@ -24,6 +25,7 @@ export function AppButton({
   onPress,
   variant = "primary",
   disabled = false,
+  selected,
   loading = false,
   style,
 }: AppButtonProps) {
@@ -36,7 +38,7 @@ export function AppButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      accessibilityState={{ disabled: isDisabled, busy: loading, selected }}
       disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [
