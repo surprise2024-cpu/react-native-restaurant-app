@@ -1,8 +1,8 @@
 import { configureStore } from "@reduxjs/toolkit";
+import { cartReducer } from "../features/cart/cart.slice";
 
 export const store = configureStore({
-  // Keep state empty until the first feature needs a Redux slice.
-  reducer: (state = {}) => state,
+  reducer: { cart: cartReducer },
 });
 
 export type RootState = ReturnType<typeof store.getState>;
