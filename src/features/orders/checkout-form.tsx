@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { ActivityIndicator, ScrollView, StyleSheet, View, type KeyboardTypeOptions } from "react-native";
 import { useSelector, useStore } from "react-redux";
-
 import { AppButton } from "@/components/common/app-button";
 import { AppTextInput } from "@/components/common/app-text-input";
 import { ThemedText } from "@/components/themed-text";
@@ -16,7 +15,7 @@ import { formatRand } from "@/features/menu/menu-model";
 import { useTheme } from "@/hooks/use-theme";
 import { deliverySchema, type DeliveryDetails, type OrderInput, type OrderSummary } from "@/schemas/order.schema";
 import type { store as appStore } from "@/store/store";
-import { CheckoutError, checkoutItems, paymentOutcome, prefillDelivery, prepareOrderRequest, runPaymentHandoff,
+import { CheckoutError, checkoutItems, paymentOutcome, prefillDelivery, prepareOrderRequest, runPaymentHandoff, unreadableCheckout,
   type PaymentOutcome } from "./checkout-model";
 import { findPendingOrder, initializePayment, loadOrder, orderRecovery, paymentRecovery, placeOrder, verifyPayment } from "./order.service";
 
@@ -44,18 +43,20 @@ export function CheckoutForm({ customerId }: { customerId: string }) {
   const [error, setError] = useState("");
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState<OrderInput | null>();
+  const [pending, setPending] = useState<OrderInput | "unreadable" | null>();
   const { control, handleSubmit, reset, formState: { isSubmitting } } = useForm<DeliveryDetails>({
     resolver: zodResolver(deliverySchema),
   });
   const hasItems = lines.length > 0;
-
   useEffect(() => {
     let active = true;
     async function recover() {
       try {
         const [savedOrder, savedPaymentId] = await Promise.all([
-          orderRecovery.load(customerId), paymentRecovery.load(customerId),
+          orderRecovery.load(customerId).catch((failure: unknown) => {
+            if (failure === unreadableCheckout) return "unreadable" as const;
+            throw failure;
+          }), paymentRecovery.load(customerId),
         ]);
         if (!active) return;
         setPending(savedOrder);
@@ -79,7 +80,6 @@ export function CheckoutForm({ customerId }: { customerId: string }) {
     void recover();
     return () => { active = false; };
   }, [customerId]);
-
   useEffect(() => {
     if (!hasItems) return;
     let active = true;
@@ -92,11 +92,11 @@ export function CheckoutForm({ customerId }: { customerId: string }) {
     });
     return () => { active = false; };
   }, [attempt, hasItems, reset]);
-
-  async function resolveOrder(action: "submit" | "check" | "resume", delivery?: DeliveryDetails) {
+  async function resolveOrder(action: "submit" | "check" | "resume" | "reset", delivery?: DeliveryDetails) {
     const snapshot = store.getState().cart;
     if (submitting.current || snapshot.owner !== customerId || snapshot.lines !== lines) return;
     if (action === "submit" && (!hasItems || !delivery || pending !== null)) return;
+    if (action === "reset" && pending !== "unreadable") return;
     const currentAccount = () => {
       const cart = store.getState().cart;
       return cart.owner === customerId && cart.generation === snapshot.generation;
@@ -105,7 +105,8 @@ export function CheckoutForm({ customerId }: { customerId: string }) {
     setBusy(true);
     setError("");
     try {
-      const result = action === "check"
+      const result = action === "reset" ? await orderRecovery.resetUnreadable(customerId)
+        : action === "check"
         ? await orderRecovery.check(customerId, async (key) => {
           const existing = await findPendingOrder(key);
           if (existing) await paymentRecovery.save(customerId, existing.id);
@@ -118,7 +119,9 @@ export function CheckoutForm({ customerId }: { customerId: string }) {
             return created;
           });
         });
-      if (currentAccount() && result) {
+      if (currentAccount() && action === "reset") {
+        setPending(null);
+      } else if (currentAccount() && result) {
         if (JSON.stringify(checkoutItems(lines)) === JSON.stringify(result.input.items)) {
           store.dispatch(clearConfirmedCart(customerId, snapshot.generation, lines));
         }
@@ -136,15 +139,16 @@ export function CheckoutForm({ customerId }: { customerId: string }) {
       }
     } catch (failure) {
       if (currentAccount()) {
-        setError(failure instanceof CheckoutError ? failure.message : "The order attempt could not be checked safely.");
+        setError(action === "reset" ? "Could not reset the saved checkout. Please try again."
+          : failure instanceof CheckoutError ? failure.message : "The order attempt could not be checked safely.");
       }
     } finally {
-      try {
+      if (action !== "reset") try {
         const saved = await orderRecovery.load(customerId);
         if (currentAccount()) setPending(saved);
-      } catch {
+      } catch (failure) {
         if (currentAccount()) {
-          setPending(undefined);
+          setPending(failure === unreadableCheckout ? "unreadable" : undefined);
           setError("Could not read the saved checkout attempt.");
         }
       }
@@ -152,7 +156,6 @@ export function CheckoutForm({ customerId }: { customerId: string }) {
       setBusy(false);
     }
   }
-
   async function resolvePayment(action: "start" | "check") {
     if (!paymentOrderId || submitting.current) return;
     submitting.current = true;
@@ -183,7 +186,6 @@ export function CheckoutForm({ customerId }: { customerId: string }) {
       setBusy(false);
     }
   }
-
   if (!paymentLoaded) return (
     <View style={styles.content}><ActivityIndicator color={theme.primary} /><ThemedText>Checking your order…</ThemedText></View>
   );
@@ -223,7 +225,11 @@ export function CheckoutForm({ customerId }: { customerId: string }) {
   if (pending === undefined || pending) return (
     <View style={styles.content}>
       <ThemedText type="title">{pending ? "Pending order" : "Checking checkout…"}</ThemedText>
-      {pending ? (
+      {pending === "unreadable" ? <>
+        <ThemedText>The earlier order may already exist. Check order history before placing another order.</ThemedText>
+        <AppButton title="View my orders" variant="secondary" disabled={busy} onPress={() => router.push("/orders")} />
+        <AppButton title="Reset saved checkout" loading={busy} onPress={() => void resolveOrder("reset")} />
+      </> : pending ? (
         <>
           <ThemedText>Check your orders for the original submission, or resume it with its original delivery details and prices.</ThemedText>
           <ThemedText>Original total {formatRand(pending.items.reduce((total, item) =>
@@ -245,19 +251,15 @@ export function CheckoutForm({ customerId }: { customerId: string }) {
       <AppButton title="Browse menu" onPress={() => router.replace("/menu")} />
     </View>
   );
-  if (profileResult?.attempt !== attempt) return (
-    <View style={styles.content}>
-      <ActivityIndicator color={theme.primary} />
-      <ThemedText>Loading your delivery details…</ThemedText>
-    </View>
-  );
+  if (profileResult?.attempt !== attempt) return <View style={styles.content}>
+    <ActivityIndicator color={theme.primary} /><ThemedText>Loading your delivery details…</ThemedText>
+  </View>;
   if (!profileResult.loaded) return (
     <View style={styles.content}>
       <ThemedText>Could not load your profile.</ThemedText>
       <AppButton title="Try again" onPress={() => setAttempt(attempt + 1)} />
     </View>
   );
-
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <ThemedText type="title">Checkout</ThemedText>
@@ -291,7 +293,6 @@ export function CheckoutForm({ customerId }: { customerId: string }) {
     </ScrollView>
   );
 }
-
 const styles = StyleSheet.create({
   content: { padding: Spacing.four, gap: Spacing.three },
   line: { gap: Spacing.two },
