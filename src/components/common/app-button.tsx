@@ -12,6 +12,7 @@ import { useTheme } from "@/hooks/use-theme";
 
 type AppButtonProps = {
   title: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   variant?: "primary" | "secondary";
   disabled?: boolean;
@@ -22,6 +23,7 @@ type AppButtonProps = {
 
 export function AppButton({
   title,
+  accessibilityLabel,
   onPress,
   variant = "primary",
   disabled = false,
@@ -37,7 +39,7 @@ export function AppButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: isDisabled, busy: loading, selected }}
       disabled={isDisabled}
       onPress={onPress}
