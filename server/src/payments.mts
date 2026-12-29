@@ -139,17 +139,14 @@ function unpaidStatus(status: PaystackVerification["status"]): PaymentStatus {
 }
 
 async function verifyPayment(pool: PaymentPool, provider: PaystackClient, customerId: string, orderId: string) {
-  const session = await customerTransaction(pool, customerId, true, (client) => loadPayment(client, customerId, orderId));
-  if (!session.payment) throw new PaymentError(404, "payment_not_found");
-  if (session.payment.status === "verified") return { status: 200, body: paymentResponse(session.order, session.payment) };
-
-  const reference = session.payment.reference;
-  const verification = await provider.verify(reference);
-  verifyIdentity(verification, session.payment);
-
   return lockedPayment(pool, customerId, orderId, async (client, current) => {
-    const payment = sameReference(current, reference);
+    const payment = current.payment;
+    if (!payment) throw new PaymentError(404, "payment_not_found");
     if (payment.status === "verified") return { status: 200, body: paymentResponse(current.order, payment) };
+
+    // Keep the per-order lock through verification and the resulting commit.
+    const reference = payment.reference;
+    const verification = await provider.verify(reference);
     verifyIdentity(verification, payment);
     if (verification.status !== "success") {
       const status = unpaidStatus(verification.status);
