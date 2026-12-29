@@ -18,6 +18,7 @@ export type CartLine = {
 const initialState: { lines: CartLine[]; owner: string | null; generation: number } = {
   lines: [], owner: null, generation: 0,
 };
+const maxCartLines = 100;
 const validQuantity = (quantity: number) =>
   Number.isInteger(quantity) && quantity >= 1 && quantity <= maxQuantity;
 
@@ -32,8 +33,11 @@ const slice = createSlice({
     addLine(state, { payload }: PayloadAction<CartLine>) {
       const existing = state.lines.find((line) => line.id === payload.id);
       if (!validQuantity(payload.quantity)) return;
-      if (!existing) state.lines.push(payload);
-      else if (validQuantity(existing.quantity + payload.quantity)) existing.quantity += payload.quantity;
+      if (!existing) {
+        if (state.lines.length < maxCartLines) state.lines.push(payload);
+      } else if (validQuantity(existing.quantity + payload.quantity)) {
+        existing.quantity += payload.quantity;
+      }
     },
     updateLine(state, { payload }: PayloadAction<{ previousId: string; line: CartLine }>) {
       const { previousId, line } = payload;
@@ -71,7 +75,9 @@ export function addMealToCart(item: MenuDetail, choices: Choices, quantity: numb
     const selection = buildMealSelection(item, choices, quantity);
     if (!selection) return false;
     const id = cartLineId(item.id, selection.optionIds);
-    const existing = getState().cart.lines.find((line) => line.id === id);
+    const { lines } = getState().cart;
+    const existing = lines.find((line) => line.id === id);
+    if (!existing && lines.length >= maxCartLines) return false;
     if (!validQuantity((existing?.quantity ?? 0) + quantity)) return false;
 
     const options = selectedCartOptions(item, choices);
