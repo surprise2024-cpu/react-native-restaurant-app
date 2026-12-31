@@ -5,6 +5,7 @@ import Fastify from "fastify";
 import { authBasePath, createAuth } from "./auth.mts";
 import { registerAdminRoutes } from "./admin.mts";
 import { registerAdminRestaurantRoutes } from "./admin-restaurant.mts";
+import { registerAdminMenuRoutes } from "./admin-menu.mts";
 import { ConfigurationError, loadConfig } from "./config.mts";
 import { createPool } from "./database.mts";
 import { createSmtpSender } from "./smtp.mts";
@@ -66,6 +67,7 @@ export function createServer(
     config.initialAdminSetupToken,
   );
   registerAdminRestaurantRoutes(app, pool, findSessionUserId);
+  registerAdminMenuRoutes(app, pool, findSessionUserId);
   registerProfileRoutes(app, pool, findSessionUserId);
   registerMenuRoutes(app, pool);
   registerOrderRoutes(app, pool, findSessionUserId);
