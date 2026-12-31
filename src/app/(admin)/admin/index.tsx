@@ -1,10 +1,17 @@
+import { useRouter, type Href } from "expo-router";
+import { View } from "react-native";
+
+import { AppButton } from "@/components/common/app-button";
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
 
 export default function AdminDashboardScreen() {
+  const router = useRouter();
+
   return (
-    <ThemedText style={{ padding: Spacing.three }}>
-      Restaurant management tools are not available yet.
-    </ThemedText>
+    <View style={{ padding: Spacing.three, gap: Spacing.two }}>
+      <ThemedText>Restaurant management tools are not available yet.</ThemedText>
+      <AppButton title="Analytics" onPress={() => router.push("/admin/analytics" as Href)} />
+    </View>
   );
 }
