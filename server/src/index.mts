@@ -7,6 +7,7 @@ import { registerAdminRoutes } from "./admin.mts";
 import { registerAdminRestaurantRoutes } from "./admin-restaurant.mts";
 import { registerAdminMenuRoutes } from "./admin-menu.mts";
 import { registerAdminOrderRoutes } from "./admin-orders.mts";
+import { registerAdminAnalyticsRoutes } from "./admin-analytics.mts";
 import { ConfigurationError, loadConfig } from "./config.mts";
 import { createPool } from "./database.mts";
 import { createSmtpSender } from "./smtp.mts";
@@ -70,6 +71,7 @@ export function createServer(
   registerAdminRestaurantRoutes(app, pool, findSessionUserId);
   registerAdminMenuRoutes(app, pool, findSessionUserId);
   registerAdminOrderRoutes(app, pool, findSessionUserId);
+  registerAdminAnalyticsRoutes(app, pool, findSessionUserId);
   registerProfileRoutes(app, pool, findSessionUserId);
   registerMenuRoutes(app, pool);
   registerOrderRoutes(app, pool, findSessionUserId);
