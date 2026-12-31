@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { fromNodeHeaders } from "better-auth/node";
 import type { FastifyInstance } from "fastify";
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 
 export type SessionUserLookup = (headers: Headers) => Promise<string | null>;
 export type AdminErrorStage =
@@ -9,6 +9,8 @@ export type AdminErrorStage =
   | "admin_role_lookup"
   | "database_connect"
   | "transaction_begin"
+  | "admin_identity"
+  | "dashboard_query"
   | "setup_state_lock"
   | "existing_admin_check"
   | "account_lock"
@@ -89,6 +91,59 @@ async function findSessionUser(
   } catch (error) {
     reportAdminError(logger, "session_lookup", error);
     return { userId: null, unavailable: true };
+  }
+}
+
+export async function adminTransaction<T>(
+  pool: Pick<Pool, "connect">,
+  headers: Headers,
+  lookupSessionUser: SessionUserLookup,
+  readOnly: boolean,
+  work: (client: PoolClient) => Promise<T>,
+  logger: AdminErrorLogger = logAdminError,
+) {
+  const session = await findSessionUser(headers, lookupSessionUser, logger);
+  if (session.unavailable) return { status: 503, body: { error: "unavailable" } } as const;
+  if (!session.userId) return { status: 401, body: { error: "unauthorized" } } as const;
+
+  let client: PoolClient | undefined;
+  let committed = false;
+  let stage: AdminErrorStage = "database_connect";
+  try {
+    client = await pool.connect();
+    stage = "transaction_begin";
+    await client.query(readOnly ? "BEGIN READ ONLY" : "BEGIN");
+    stage = "admin_role_lookup";
+    const result = await client.query<RoleRow>(
+      'SELECT "role" FROM public."user" WHERE "id" = $1',
+      [session.userId],
+    );
+    if (result.rows[0]?.role !== "admin") return { status: 403, body: { error: "forbidden" } } as const;
+
+    stage = "admin_identity";
+    await client.query("SELECT set_config('restaurant.admin_id', $1, true)", [session.userId]);
+    stage = "dashboard_query";
+    const body = await work(client);
+    stage = "transaction_commit";
+    await client.query("COMMIT");
+    committed = true;
+    return { status: 200, body } as const;
+  } catch (error) {
+    reportAdminError(logger, stage, error);
+    return { status: 503, body: { error: "unavailable" } } as const;
+  } finally {
+    if (client) {
+      let discard = false;
+      if (!committed) {
+        try {
+          await client.query("ROLLBACK");
+        } catch (error) {
+          discard = true;
+          reportAdminError(logger, "transaction_rollback", error);
+        }
+      }
+      client.release(discard);
+    }
   }
 }
 
