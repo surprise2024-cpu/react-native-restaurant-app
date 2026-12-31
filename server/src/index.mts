@@ -4,6 +4,7 @@ import Fastify from "fastify";
 
 import { authBasePath, createAuth } from "./auth.mts";
 import { registerAdminRoutes } from "./admin.mts";
+import { registerAdminRestaurantRoutes } from "./admin-restaurant.mts";
 import { ConfigurationError, loadConfig } from "./config.mts";
 import { createPool } from "./database.mts";
 import { createSmtpSender } from "./smtp.mts";
@@ -50,8 +51,11 @@ export function createServer(
   app.options("/*", (request, reply) => {
     const origin = request.headers.origin;
     if (!origin || !config.trustedOrigins.includes(origin)) return reply.code(403).send();
+    const methods = request.url.split("?")[0] === "/api/admin/restaurant"
+      ? "GET, PUT, OPTIONS"
+      : "GET, POST, PATCH, OPTIONS";
     return reply
-      .header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
+      .header("Access-Control-Allow-Methods", methods)
       .header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
       .code(204).send();
   });
@@ -61,6 +65,7 @@ export function createServer(
     findSessionUserId,
     config.initialAdminSetupToken,
   );
+  registerAdminRestaurantRoutes(app, pool, findSessionUserId);
   registerProfileRoutes(app, pool, findSessionUserId);
   registerMenuRoutes(app, pool);
   registerOrderRoutes(app, pool, findSessionUserId);
