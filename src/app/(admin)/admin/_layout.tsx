@@ -35,6 +35,9 @@ export default function AdminLayout() {
   return (
     <Stack>
       <Stack.Screen name="index" options={{ title: "Admin Dashboard" }} />
+      <Stack.Screen name="restaurant" options={{ title: "Restaurant Information" }} />
+      <Stack.Screen name="menu" options={{ title: "Food Management" }} />
+      <Stack.Screen name="orders" options={{ title: "Order History" }} />
       <Stack.Screen name="analytics" options={{ title: "Analytics" }} />
     </Stack>
   );
