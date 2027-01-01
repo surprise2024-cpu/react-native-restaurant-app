@@ -47,6 +47,7 @@ Have an authorized database administrator prepare the intended test branch and a
 5. `003-menu-catalog-seed.sql`, only for an empty catalog
 6. `004-orders.sql`
 7. `005-order-payments.sql`, once, after the prerequisites below are in place
+8. [`server/schema/006-admin-dashboard.sql`](schema/006-admin-dashboard.sql), once, after Migration 005
 
 The repository does not contain a complete, verified runtime-role bootstrap. An authorized database administrator must provision the restricted `restaurant_app_runtime` login, database CONNECT, public schema USAGE, and the effective access needed by Better Auth, the profile and administrator routes, and the catalog and order routes. Migration 004 creates the order tables and policies without granting runtime access. Verify the base order access after Migration 004 and before applying Migration 005. The deployed role's effective privileges and memberships have not been verified by this documentation review.
 
@@ -77,6 +78,10 @@ The runtime role must already exist. The migration owner needs authority to crea
 Verified SHA-256
 
 `D7544875F394FF18D9F7F7EF8629C1410BAA3FD8E79CEDC0F0D0FCE79E8467FB`
+
+### Migration 006 (Admin Dashboard)
+
+Run this migration as `neondb_owner` on `neondb` in the intended Neon test branch. It creates the restaurant information singleton, grants column-level menu item INSERT and UPDATE access for the admin API, and adds admin SELECT policies for order history on `orders` and `order_items`. The order policies rely on existing runtime SELECT privileges. Do not rerun this migration where it has already committed.
 
 ### Paystack Test Mode
 
